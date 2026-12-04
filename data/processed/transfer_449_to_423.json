@@ -34,7 +34,7 @@
   ],
   "fragility_top50_exited": 12,
   "fragility_top50_rate": 0.24,
-  "view_exit_rate": 0.11887408896707716,
+  "view_exit_rate": 0.11959544879898862,
   "test_region_trained_on_itself": {
     "Age-only logistic (baseline)": 0.6797319841874297,
     "LightGBM without network features": 0.7786738838719036,

@@ -17,8 +17,8 @@ from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import MIN_BENES_2015, REGIONS, SEED, proc_dir  # noqa: E402
-from pipeline.s03_model import (FEATURES, LABEL, NETWORK, baseline_X, evaluate, featurize,  # noqa: E402
-                                lgb_model)
+from pipeline.s03_model import (FEATURES, LABEL, NETWORK, PRETTY, baseline_X, evaluate,  # noqa: E402
+                                featurize, lgb_model)
 
 
 def cohort(hrr, categories=None):
@@ -65,7 +65,9 @@ def main():
     raw_strength = pd.read_parquet(proc_dir(a.test) / "providers_graph.parquet").set_index("npi")["strength"]
     te["fragility"] = te["p_exit_transfer"] * te["npi"].map(raw_strength)
     service = {"Diagnostic Radiology", "Anesthesiology", "CRNA", "Pathology", "Emergency Medicine",
-               "Interventional Radiology", "Nuclear Medicine", "Hospitalist", "Critical Care (Intensivists)"}
+               "Interventional Radiology", "Nuclear Medicine", "Radiation Oncology", "Anesthesiology Assistant",
+               "Hospitalist", "Critical Care (Intensivists)", "Clinical Laboratory",
+               "Certified Registered Nurse Anesthetist (CRNA)"}
     view = te[~te["specialty"].isin(service)].sort_values("fragility", ascending=False)
     top50 = view.head(50)
 
@@ -83,6 +85,14 @@ def main():
         "fragility_top50_rate": float(top50[LABEL].mean()),
         "view_exit_rate": float(view[LABEL].mean()),
     }
+    # Per-clinician scores from the transferred model, with the top SHAP drivers pushing risk up,
+    # so the web app can show the test region scored entirely by a model that never saw it.
+    import shap
+    sv = shap.TreeExplainer(full).shap_values(te[FEATURES])
+    sv = sv[1] if isinstance(sv, list) else sv
+    drivers = [", ".join(PRETTY[FEATURES[i]] for i in np.argsort(-row)[:3] if row[i] > 0) for row in sv]
+    pd.DataFrame({"npi": te["npi"], "p_exit": s_full, "fragility": te["fragility"], "risk_drivers": drivers})         .to_parquet(proc_dir(a.test) / f"scores_trained_on_{a.train}.parquet", index=False)
+
     in_region = proc_dir(a.test) / "model_results.json"
     if in_region.exists():
         r = json.loads(in_region.read_text())["holdout"]

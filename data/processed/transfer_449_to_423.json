@@ -1,0 +1,43 @@
+{
+  "train_region": "Madison, WI",
+  "test_region": "Salt Lake City, UT",
+  "train_size": 3976,
+  "test_size": 4936,
+  "train_exit_rate": 0.10840040241448692,
+  "test_exit_rate": 0.1136547811993517,
+  "results": {
+    "Age-only logistic (baseline)": {
+      "auc": 0.6607396995161702,
+      "pr_auc": 0.20390844150306173,
+      "p@25": 0.32,
+      "p@50": 0.32,
+      "p@100": 0.36
+    },
+    "LightGBM without network features": {
+      "auc": 0.7342443595620066,
+      "pr_auc": 0.26935276910174843,
+      "p@25": 0.52,
+      "p@50": 0.52,
+      "p@100": 0.47
+    },
+    "LightGBM full (Keystone)": {
+      "auc": 0.7361743824802649,
+      "pr_auc": 0.2757529550041737,
+      "p@25": 0.6,
+      "p@50": 0.58,
+      "p@100": 0.48
+    }
+  },
+  "auc_diff_ci95": [
+    0.05089689121124685,
+    0.099833449666124
+  ],
+  "fragility_top50_exited": 12,
+  "fragility_top50_rate": 0.24,
+  "view_exit_rate": 0.11887408896707716,
+  "test_region_trained_on_itself": {
+    "Age-only logistic (baseline)": 0.6797319841874297,
+    "LightGBM without network features": 0.7786738838719036,
+    "LightGBM full (Keystone)": 0.7796848366155298
+  }
+}

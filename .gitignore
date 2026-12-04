@@ -1,0 +1,8 @@
+data/raw/
+__pycache__/
+*.pyc
+.venv/
+.streamlit/secrets.toml
+web/node_modules/
+web/dist/
+Healthcare Data Hackathon _ Participant Brief (Draft).md

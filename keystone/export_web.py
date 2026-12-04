@@ -34,6 +34,17 @@ HOSPITAL_NAMES = {
     "GREATER WATERTOWN COMMUNITY HEALTH FOUNDATION INC": "Watertown Regional",
     "BEAVER DAM COMMUNITY HOSPITALS, INC": "Beaver Dam Community",
     "SAUK PRAIRIE MEMORIAL HOSPITAL INC": "Sauk Prairie",
+    # Salt Lake City region
+    "IHC HEALTH SERVICES INC": "Intermountain",
+    "UNIVERSITY OF UTAH": "University of Utah Health",
+    "NORTHERN UTAH HEALTHCARE CORPORATION": "St. Mark's",
+    "POCATELLO HOSPITAL, LLC": "Portneuf",
+    "TETON COUNTY HOSPITAL DISTRICT": "St. John's Health",
+    "UINTAH BASIN MEDICAL CENTER, INC.": "Uintah Basin Medical Center",
+    "TOOELE HOSPITAL CORPORATION": "Tooele hospital",
+    "COUNTY OF SWEETWATER": "Sweetwater County hospital",
+    "PHC-ELKO INC": "Elko hospital",
+    "SALT LAKE REGIONAL MEDICAL CENTER LP": "Salt Lake Regional",
 }
 DRIVER_WORDS = {
     "Years since med/professional school": "career stage", "Patient volume trend 2013→15": "patient volume trend",

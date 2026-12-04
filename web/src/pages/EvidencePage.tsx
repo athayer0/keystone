@@ -89,14 +89,14 @@ export default function EvidencePage() {
 
       {T && (
         <>
-          <H2>It works in a city it never saw</H2>
+          <H2>It still works when trained somewhere else</H2>
           <p className="mt-3">
-            A model that only works in the place it was built is not much use to a hospital somewhere else. We trained
-            Keystone on Madison alone, then scored {num(T.test_size)} clinicians in {T.test_region} without changing
-            anything. Salt Lake City is a different kind of market: one health system dominates, and the referral region
-            reaches into Idaho, Wyoming and Nevada.
+            A model that only works where it was built is not much use to another hospital. So we trained a second copy
+            of Keystone on {T.train_region} alone and scored all {num(T.test_size)} clinicians here without changing
+            anything. The two markets are very different. {T.train_region} has three health systems of similar size in
+            one state. Here one system dominates, and the referral region reaches into Idaho, Wyoming and Nevada.
           </p>
-          <Figure title={`${T.test_region}: of the 25 doctors flagged first, how many actually left`}>
+          <Figure title={`Trained only on ${T.train_region}: of the 25 doctors flagged first, how many actually left`}>
             <Bars
               format={(v) => pct(v)}
               rows={[
@@ -106,11 +106,11 @@ export default function EvidencePage() {
             />
           </Figure>
           <p>
-            In Salt Lake City, {T.fragility_top50_exited} of the 50 most fragile doctors left by 2018, about{" "}
-            {(T.fragility_top50_rate / T.view_exit_rate).toFixed(1)} times the usual rate. The ranking score was{" "}
+            Ranked by that borrowed model, {T.fragility_top50_exited} of the 50 most fragile doctors here left by 2018,
+            about {(T.fragility_top50_rate / T.view_exit_rate).toFixed(1)} times the usual rate. Its ranking score was{" "}
             {T.results[KEYSTONE].auc.toFixed(2)}
             {T.test_region_trained_on_itself &&
-              `, close to the ${T.test_region_trained_on_itself[KEYSTONE].toFixed(2)} a model trained on Salt Lake City itself achieves`}
+              `, close to the ${T.test_region_trained_on_itself[KEYSTONE].toFixed(2)} of the model trained on this region's own data`}
             .
           </p>
         </>

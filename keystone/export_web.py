@@ -4,6 +4,7 @@ Doctor names are deliberately NOT exported: on a static site every data file is 
 and a list of named clinicians with predicted exit probabilities shouldn't be published.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from config import PROC, HRR_NAME, SEED, proc_dir  # noqa: E402
+from config import PROC, HRR_NAME, REGIONS, SEED, proc_dir  # noqa: E402
 from netlib import PRIMARY_CARE, NON_DESTINATION, build_graph  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "data"
@@ -151,6 +152,27 @@ def main():
     e = pd.read_parquet(PROC / "edges.parquet")
     res = json.loads((PROC / "model_results.json").read_text())
     shap_imp = pd.read_parquet(PROC / "shap_importance.parquet")
+
+    # Which model's scores to display. KEYSTONE_SCORES=trained_on_449 shows this region scored by the
+    # model trained only on Madison (no outcome from this region was used to build it).
+    scoring = {"mode": "own"}
+    mode = os.environ.get("KEYSTONE_SCORES", "own")
+    if mode.startswith("trained_on_"):
+        train = int(mode.rsplit("_", 1)[1])
+        t = pd.read_parquet(PROC / f"scores_{mode}.parquet").set_index("npi")
+
+        def top50(df):
+            v = df[df["in_cohort"].fillna(False) & ~df["specialty"].isin(SERVICE_SPECS)]
+            v = v.sort_values("fragility", ascending=False)
+            return int(v.head(50)["exit_2018"].sum()), float(v["exit_2018"].mean())
+
+        own_hits, own_rate = top50(p)
+        for c in ["p_exit", "fragility", "risk_drivers"]:
+            p[c] = p["npi"].map(t[c])
+        scoring = {"mode": "transfer", "trainedOn": REGIONS.get(train, str(train)),
+                   "own": {"holdout": res["holdout"], "test_size": res["test_size"],
+                           "top50_exited": own_hits, "view_exit_rate": own_rate}}
+        shap_imp = pd.read_parquet(proc_dir(train) / "shap_importance.parquet")
     G = build_graph(p, e)
 
     # Care-group names
@@ -209,6 +231,7 @@ def main():
         "region": HRR_NAME,
         "model": res,
         "transfer": transfer,
+        "scoring": scoring,
         "shap": [{"feature": SHAP_WORDS.get(f, f), "value": r(v)} for f, v in
                  shap_imp["mean_abs_shap"].head(12).items()],
         "primaryCare": sorted(PRIMARY_CARE),

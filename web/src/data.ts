@@ -55,6 +55,11 @@ export interface Summary {
     view_exit_rate: number;
     test_region_trained_on_itself?: Record<string, number>;
   };
+  scoring?: {
+    mode: "own" | "transfer";
+    trainedOn?: string;
+    own?: { holdout: Record<string, Metrics>; test_size: number; top50_exited: number; view_exit_rate: number };
+  };
   shap: { feature: string; value: number }[];
   primaryCare: string[];
   nonDestination: string[];

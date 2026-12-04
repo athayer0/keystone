@@ -54,6 +54,12 @@ function Briefing() {
         likely to stop practicing. Mark doctors as leaving to see which primary-care doctors lose their path to a
         specialist.
       </p>
+      {data.summary.scoring?.mode === "transfer" && (
+        <p className="mt-3 text-sm leading-relaxed text-muted">
+          Scores come from a model trained only on {data.summary.scoring.trainedOn} data. No outcome from this region
+          was used to build it.
+        </p>
+      )}
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
         <PrimaryButton onClick={() => setMarked(data.cohort.slice(0, 10).map((d) => d.i))}>
           Mark the 10 most at risk as leaving

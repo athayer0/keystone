@@ -33,6 +33,37 @@ function Figure({ title, children, note }: { title: string; children: React.Reac
   );
 }
 
+function ResultsTable({ title, rows }: { title: string; rows: Record<string, import("../data").Metrics> }) {
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full text-left tabular-nums">
+        <thead className="text-xs text-muted">
+          <tr>
+            <th className="py-2 pr-4 font-medium">{title}</th>
+            <th className="pr-4 font-medium">ROC AUC</th>
+            <th className="pr-4 font-medium">PR AUC</th>
+            <th className="pr-4 font-medium">P@25</th>
+            <th className="pr-4 font-medium">P@50</th>
+            <th className="font-medium">P@100</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[BASELINE, NO_NET, KEYSTONE].map((k) => (
+            <tr key={k} className="border-t border-line">
+              <td className="py-2 pr-4">{k}</td>
+              {(["auc", "pr_auc", "p@25", "p@50", "p@100"] as const).map((c) => (
+                <td key={c} className="pr-4">
+                  {rows[k][c].toFixed(2)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-14 font-sans text-xl font-bold tracking-[-0.01em] text-ink">{children}</h2>;
 }
@@ -42,12 +73,21 @@ export default function EvidencePage() {
   const { summary, cohort } = data;
   const m = summary.model;
   const h = m.holdout;
-  const ks = h[KEYSTONE];
-  const bl = h[BASELINE];
+  const T = summary.transfer;
+  // In "transfer" mode the displayed scores come from a model trained on another region, so the
+  // headline comparison is that model on all of this region; this region's own model is reported too.
+  const S = summary.scoring;
+  const borrowed = S?.mode === "transfer" && T ? T : null;
+  const own = S?.own;
+  const P = borrowed ? borrowed.results : h;
+  const ks = P[KEYSTONE];
+  const bl = P[BASELINE];
+  const testN = borrowed ? borrowed.test_size : m.test_size;
+  const randRate = borrowed ? borrowed.test_exit_rate : m.test_exit_rate;
+  const ci = borrowed ? borrowed.auc_diff_ci95 : m.auc_diff_ci95;
   const top = cohort.slice(0, 50);
   const hits = top.filter((d) => d.exited2018).length;
   const base = cohort.filter((d) => d.exited2018).length / cohort.length;
-  const T = summary.transfer;
   const maxShap = Math.max(...summary.shap.map((s) => s.value));
 
   return (
@@ -59,6 +99,13 @@ export default function EvidencePage() {
         Keystone was built entirely from what a hospital could have known in 2015: who billed Medicare, how many patients
         they saw, when they trained, and which colleagues shared their patients. We then looked up who actually stopped
         billing Medicare by 2018.
+        {borrowed && (
+          <>
+            {" "}
+            Every score in this app comes from a model trained only on {S?.trainedOn}. No outcome from this region was
+            used to build it.
+          </>
+        )}
       </p>
 
       <p className="mt-8 font-sans text-[1.35rem] font-semibold leading-snug text-ink">
@@ -69,9 +116,12 @@ export default function EvidencePage() {
       <H2>It beats the obvious shortcut</H2>
       <p className="mt-3">
         The rule of thumb is that older doctors retire. We trained a simple model on years since graduation alone and
-        compared it with Keystone on {num(m.test_size)} doctors that neither model saw during training.
+        compared it with Keystone
+        {borrowed
+          ? `. Both were trained only on ${S?.trainedOn} data, then tested on all ${num(testN)} clinicians here.`
+          : ` on ${num(testN)} doctors that neither model saw during training.`}
       </p>
-      <Figure title="Of the 25 doctors each method flagged first, how many actually left" note={`A random pick would find about ${pct(m.test_exit_rate)}.`}>
+      <Figure title="Of the 25 doctors each method flagged first, how many actually left" note={`A random pick would find about ${pct(randRate)} (all clinicians in the test).`}>
         <Bars
           format={(v) => pct(v)}
           rows={[
@@ -84,10 +134,36 @@ export default function EvidencePage() {
         Across every doctor, not just the top 25, Keystone ranks someone who left above someone who stayed{" "}
         {pct(ks.auc)} of the time (AUC {ks.auc.toFixed(2)}), compared with {pct(bl.auc)} for age alone. A coin flip
         scores 50%. The gain is {(ks.auc - bl.auc).toFixed(2)}, with a 95% confidence interval of{" "}
-        {m.auc_diff_ci95[0].toFixed(2)} to {m.auc_diff_ci95[1].toFixed(2)}.
+        {ci[0].toFixed(2)} to {ci[1].toFixed(2)}.
       </p>
 
-      {T && (
+      {borrowed && own && (
+        <>
+          <H2>What a model trained on this region's own data shows</H2>
+          <p className="mt-3">
+            We also trained Keystone on this region's own records, scoring each doctor with a model that never saw them.
+            Overall it ranks doctors slightly better (AUC {own.holdout[KEYSTONE].auc.toFixed(2)} against{" "}
+            {own.holdout[BASELINE].auc.toFixed(2)} for age alone, on {num(own.test_size)} held-out doctors). But the top
+            of its fragility list is less sharp: {own.top50_exited} of its 50 most fragile doctors left, against{" "}
+            {pct(own.view_exit_rate)} across the region.
+          </p>
+          <Figure title="Trained on this region's own data: of the 25 doctors flagged first, how many actually left">
+            <Bars
+              format={(v) => pct(v)}
+              rows={[
+                { label: "Keystone", value: own.holdout[KEYSTONE]["p@25"], main: true },
+                { label: "Age alone", value: own.holdout[BASELINE]["p@25"] },
+              ]}
+            />
+          </Figure>
+          <p>
+            We looked at both before choosing which to display. The app uses the {S?.trainedOn} model because it is the
+            stricter test: no outcome from this region went into building it. Both sets of results are reported here.
+          </p>
+        </>
+      )}
+
+      {T && !borrowed && (
         <>
           <H2>It still works when trained somewhere else</H2>
           <p className="mt-3">
@@ -155,7 +231,7 @@ export default function EvidencePage() {
         count was falling between 2013 and 2015. Doctors winding down tend to see fewer patients before they stop.
         Network position adds a smaller but consistent improvement.
       </p>
-      <Figure title="Average influence on the prediction (mean absolute SHAP value)">
+      <Figure title={`Average influence on the prediction (mean absolute SHAP value)${borrowed ? `, model trained on ${S?.trainedOn}` : ""}`}>
         <div className="space-y-2 font-sans text-sm">
           {summary.shap.slice(0, 10).map((s) => (
             <div key={s.feature} className="grid grid-cols-[13rem_1fr] items-center gap-3">
@@ -180,7 +256,11 @@ export default function EvidencePage() {
           Doctors with fewer than 30 Medicare patients are left out. CMS suppresses small counts, so they would look like
           they had left when they hadn't.
         </li>
-        <li>Every score shown in the app comes from a model that never saw that doctor's outcome.</li>
+        <li>
+          {borrowed
+            ? `Every score shown in the app comes from a model trained on ${S?.trainedOn}, which never saw any outcome from this region.`
+            : "Every score shown in the app comes from a model that never saw that doctor's outcome."}
+        </li>
       </ul>
 
       <H2>What this can't tell you</H2>
@@ -196,11 +276,12 @@ export default function EvidencePage() {
 
       <details className="mt-12 rounded-md border border-line bg-white p-5 font-sans text-sm">
         <summary className="cursor-pointer font-semibold text-ink">Full results table</summary>
+        {borrowed && <ResultsTable title={`Trained on ${S?.trainedOn}, tested on all ${num(testN)} clinicians here`} rows={borrowed.results} />}
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left tabular-nums">
             <thead className="text-xs text-muted">
               <tr>
-                <th className="py-2 pr-4 font-medium">Model, Madison held-out test</th>
+                <th className="py-2 pr-4 font-medium">{borrowed ? "Trained and tested within this region (held-out 30%)" : "Model, held-out test"}</th>
                 <th className="pr-4 font-medium">ROC AUC</th>
                 <th className="pr-4 font-medium">PR AUC</th>
                 <th className="pr-4 font-medium">P@25</th>

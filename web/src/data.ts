@@ -127,19 +127,21 @@ export async function loadData(): Promise<Data> {
 }
 
 // ---------------------------------------------------------------- app-wide state
-export type Scenario = "top" | "picked" | "history";
-export type Route = "home" | "map" | "risk" | "simulate" | "evidence";
+export type Route = "network" | "evidence";
 
 export interface AppState {
   data: Data;
-  route: Route;
   go: (r: Route) => void;
-  picked: number[];
-  setPicked: (ids: number[]) => void;
-  scenario: Scenario;
-  setScenario: (s: Scenario) => void;
-  /** Jump to the simulator with these doctors removed */
-  simulate: (ids: number[]) => void;
+  /** Doctor whose details are open */
+  inspected: number | null;
+  inspect: (i: number | null) => void;
+  /** Doctors marked as leaving (drives the live simulation) */
+  marked: number[];
+  toggleMark: (i: number) => void;
+  setMarked: (ids: number[]) => void;
+  /** Replay the real 2015-2018 departures instead of the marked set */
+  replay: boolean;
+  setReplay: (v: boolean) => void;
 }
 
 export const AppCtx = createContext<AppState | null>(null);

@@ -151,7 +151,7 @@ def main():
             continue
         hosp = clean_hospital(s["primary_hospital"].dropna().mode().iat[0]) if s["primary_hospital"].notna().any() else ""
         city = s["city"].str.title().mode().iat[0]
-        base = f"{hosp} · {city}" if hosp else city
+        base = f"{hosp}, {city}" if hosp else city
         used[base] = used.get(base, 0) + 1
         names[c] = base if used[base] == 1 else f"{base} (group {used[base]})"
     p["care_group"] = p["community"].map(names)

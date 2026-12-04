@@ -99,7 +99,7 @@ python keystone/run_pipeline.py          # extract -> graph -> model
 To run another region, set `KEYSTONE_HRR=<HRR number>` (HRR numbers are in the Dartmouth crosswalk). Output goes to `data/processed_hrr<NUM>/`, so Madison's results are never overwritten.
 
 ### Web app (React, GitHub Pages)
-`web/` is a static React + TypeScript site (Vite, Tailwind, Sigma.js) with the same five views. The what-if simulator runs in the browser using a TypeScript port of `netlib.simulate_removal`, which gives identical results to the Python version. No server is needed.
+`web/` is a static React + TypeScript site (Vite, Tailwind, Sigma.js) with two views. **Network** is one workspace: a live map plus a side panel where you mark doctors as leaving and watch which relationships break. **Evidence** is a short report on how well the predictions held up. The what-if simulator runs in the browser using a TypeScript port of `netlib.simulate_removal`, which gives identical results to the Python version. No server is needed.
 
 ```bash
 python keystone/export_web.py      # processed results -> web/public/data/*.json (no doctor names)
